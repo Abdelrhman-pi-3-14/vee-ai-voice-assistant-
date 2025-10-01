@@ -1,4 +1,42 @@
+# Build
+/build/
 flutter/ephemeral/
+
+# iOS
+ios/Pods/
+/ios/.symlinks/
+/ios/Flutter/Flutter.framework
+/ios/Flutter/Flutter.podspec
+/ios/ServiceDefinitions.json
+/ios/Runner/GeneratedPluginRegistrant.*
+
+# Android
+/android/.gradle/
+/android/local.properties
+/android/key.properties
+/android/app/google-services.json
+/android/app/debug.keystore
+
+# Dart & Flutter
+.dart_tool/
+/.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+.pub-cache/
+/.pub/
+/coverage/
+
+# VS Code
+.vscode/
+
+# IntelliJ
+.idea/
+
+# Mac
+.DS_Store
+
+# Env files (مهم عشان التوكنات)
+.env
 
 # Visual Studio user-specific files.
 *.suo
