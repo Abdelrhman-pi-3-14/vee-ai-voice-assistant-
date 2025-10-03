@@ -1,8 +1,12 @@
 // presentation/pages/home_page.dart
-// ignore_for_file: unnecessary_brace_in_string_interps
+import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_gemini/flutter_gemini.dart';
 import 'package:speech_to_text/speech_to_text.dart';
+
+import '../../core/constants/Constants.dart' as Constants;
+import '../../core/services/text_to_speech.dart';
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -13,11 +17,36 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final SpeechToText _speechToText = SpeechToText();
+  final VoiceService _voiceService = VoiceService();
+  final Gemini _gemini = Gemini.instance;
   final TextEditingController _controller = TextEditingController();
   bool _speechEnabled = false;
   String _words = "";
   double _confidence = 0.0;
-  String _userInput = "";
+  String response = "";
+  String reply = "";
+  String feeling = "";
+  String level = "";
+
+  Future<void> testGemini() async {
+    try {
+      final result = await _gemini.prompt(
+        parts: [Part.text(Constants.prompt + _words)],
+      );
+      final Map<String, dynamic> data = jsonDecode(result?.output ?? "");
+
+      // Extract variables
+      feeling = data["feeling"] ?? "";
+      level = data["level"] ?? "";
+      reply = data["response"] ?? "";
+
+      print("Feeling: $feeling");
+      print("Level: $level");
+      print("Reply: $reply");
+    } catch (e) {
+      print("Error parsing JSON: $e");
+    }
+  }
 
   @override
   void initState() {
@@ -62,7 +91,7 @@ class _HomePageState extends State<HomePage> {
     try {
       await _speechToText.listen(onResult: onSpeechResult);
       print('Started listening...');
-      print('what the user says : ${_words}');
+      print('what the user says : $_words');
     } catch (e) {
       print('startListening error: $e');
     }
@@ -80,7 +109,8 @@ class _HomePageState extends State<HomePage> {
       onSpeechResult;
       ListenMode:
       ListenMode.dictation;
-      partialResults:true;
+      partialResults:
+      true;
       print('Stopped listening');
     } catch (e) {
       print('stopListening error: $e');
@@ -137,12 +167,7 @@ class _HomePageState extends State<HomePage> {
             ),
             ListTile(
               leading: const Icon(Icons.settings),
-              title: const Text('settings'),
-              onTap: () => Navigator.pop(context),
-            ),
-            ListTile(
-              leading: const Icon(Icons.email),
-              title: const Text('Contact Us'),
+              title: const Text('History'),
               onTap: () => Navigator.pop(context),
             ),
           ],
@@ -209,7 +234,7 @@ class _HomePageState extends State<HomePage> {
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       ElevatedButton(
-                        onPressed: () => print('Button 1'),
+                        onPressed: () => {},
                         style: ElevatedButton.styleFrom(
                           elevation: 5,
                           fixedSize: const Size(40, 30),
@@ -240,7 +265,12 @@ class _HomePageState extends State<HomePage> {
                       ),
                       const SizedBox(width: 8),
                       ElevatedButton(
-                        onPressed: () => _controller.clear(),
+                        onPressed: () async {
+                          await testGemini();
+                          _controller.clear();
+                          _voiceService.speakWithEmotion(reply, feeling);
+                        },
+
                         style: ElevatedButton.styleFrom(
                           elevation: 5,
                           fixedSize: const Size(40, 30),
@@ -279,9 +309,15 @@ class _HomePageState extends State<HomePage> {
 
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (_) async => startListening(),
-              onTapUp: (_) async => await stopListening(),
-              onTapCancel: () async => await stopListening(),
+              onTapDown: (_) async {
+                await stopListening();
+                await testGemini();
+              },
+              onTapUp: (_) async => startListening(),
+              onTapCancel: () async {
+                await stopListening();
+                testGemini();
+              },
               child: Container(
                 width: 110,
                 height: 110,
