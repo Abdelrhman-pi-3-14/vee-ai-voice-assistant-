@@ -1,10 +1,11 @@
 // main.dart
 import 'dart:io';
 
-import 'package:ai_pet/presentation/pages/home_page.dart';
+import 'package:ai_pet/presentation/pages/app_routes.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_gemini/flutter_gemini.dart';
+import 'core/themes/themes.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -15,7 +16,6 @@ Future<void> main() async {
     exit(0);
   }
   Gemini.init(apiKey: apiKey);
-
   runApp(const MyApp());
 }
 
@@ -25,9 +25,13 @@ class MyApp extends StatelessWidget {
   // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
+    bool isAuth = false;
+
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      home: const HomePage(),
+      theme: AppTheme().darkTheme,
+      initialRoute: isAuth ? AppRoutes.auth : AppRoutes.splash,
+      routes: AppRoutes.routes(),
     );
   }
 }

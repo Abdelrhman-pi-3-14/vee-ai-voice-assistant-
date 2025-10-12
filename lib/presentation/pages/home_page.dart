@@ -1,13 +1,15 @@
-// presentation/pages/home_page.dart
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_gemini/flutter_gemini.dart';
-import 'package:speech_to_text/speech_to_text.dart';
 
-import '../../core/constants/Constants.dart' as Constants;
+import '../../core/constants/Constants.dart' as constants;
+import '../../core/services/speech_to_text.dart';
 import '../../core/services/text_to_speech.dart';
+import 'app_routes.dart';
 
+/// HomePage: Main interactive screen for the AI assistant.
+/// Handles voice input, text chat, and AI response logic.
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
 
@@ -16,121 +18,59 @@ class HomePage extends StatefulWidget {
 }
 
 class _HomePageState extends State<HomePage> {
-  final SpeechToText _speechToText = SpeechToText();
   final VoiceService _voiceService = VoiceService();
+  final SpeechToTextService _speechToTextService = SpeechToTextService();
   final Gemini _gemini = Gemini.instance;
   final TextEditingController _controller = TextEditingController();
-  bool _speechEnabled = false;
-  String _words = "";
+
   double _confidence = 0.0;
   String response = "";
   String reply = "";
   String feeling = "";
   String level = "";
+  bool _isLoading = false;
 
+  /// Sends user input to the Gemini API and parses the JSON response.
   Future<void> testGemini() async {
     try {
-      final result = await _gemini.prompt(
-        parts: [Part.text(Constants.prompt + _words)],
-      );
-      final Map<String, dynamic> data = jsonDecode(result?.output ?? "");
+      setState(() => _isLoading = true);
 
-      // Extract variables
+      final result = await _gemini.prompt(
+        parts: [
+          Part.text(constants.prompt + _speechToTextService.words),
+          Part.text(constants.prompt + _controller.text),
+        ],
+      );
+
+      final Map<String, dynamic> data = jsonDecode(result?.output ?? "{}");
+
       feeling = data["feeling"] ?? "";
       level = data["level"] ?? "";
       reply = data["response"] ?? "";
-
-      print("Feeling: $feeling");
-      print("Level: $level");
-      print("Reply: $reply");
+      debugPrint("Feeling: $feeling");
+      debugPrint("Level: $level");
+      debugPrint("Reply: $reply");
     } catch (e) {
-      print("Error parsing JSON: $e");
+      debugPrint("Error parsing JSON: $e");
+    } finally {
+      setState(() => _isLoading = false);
     }
-  }
-
-  @override
-  void initState() {
-    super.initState();
-    _initEverything();
-  }
-
-  Future<void> _initEverything() async {
-    await initSpeech();
-  }
-
-  Future<void> initSpeech() async {
-    try {
-      _speechEnabled = await _speechToText.initialize(
-        onStatus: (status) => print('Speech status: $status'),
-        onError: (error) => print('Speech error: $error'),
-      );
-      setState(() {});
-      print('Speech initialized: $_speechEnabled');
-    } catch (e) {
-      print('initSpeech error: $e');
-      _speechEnabled = false;
-      setState(() {});
-    }
-  }
-
-  void onSpeechResult(result) {
-    setState(() {
-      _words = result.recognizedWords;
-      _confidence = result.confidence ?? 0.0;
-    });
-    print("Recognized: $_words | Confidence: $_confidence");
-  }
-
-  Future<void> startListening() async {
-    if (!_speechEnabled) {
-      print('Speech not enabled, trying to init again...');
-      await initSpeech();
-      if (!_speechEnabled) return;
-    }
-
-    try {
-      await _speechToText.listen(onResult: onSpeechResult);
-      print('Started listening...');
-      print('what the user says : $_words');
-    } catch (e) {
-      print('startListening error: $e');
-    }
-  }
-
-  Future<void> stopListening() async {
-    if (!_speechEnabled) {
-      await initSpeech();
-      if (!_speechEnabled) return;
-    }
-
-    try {
-      await _speechToText.listen();
-      onResult:
-      onSpeechResult;
-      ListenMode:
-      ListenMode.dictation;
-      partialResults:
-      true;
-      print('Stopped listening');
-    } catch (e) {
-      print('stopListening error: $e');
-    }
-  }
-
-  @override
-  void dispose() {
-    stopListening();
-    _speechToText.cancel();
-    super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context); // Access current theme
     return Scaffold(
-      backgroundColor: const Color.fromARGB(255, 23, 122, 106),
+      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text("AI Pet"),
-        backgroundColor: Colors.teal,
+        title: const Text(
+          "V. E. E.",
+          style: TextStyle(
+            color: Colors.yellow,
+            fontSize: 18,
+            fontFamily: 'PixelFont',
+          ),
+        ),
         leading: Builder(
           builder: (ctx) => IconButton(
             icon: const Icon(Icons.menu),
@@ -139,15 +79,27 @@ class _HomePageState extends State<HomePage> {
         ),
       ),
       drawer: Drawer(
-        backgroundColor: Colors.white,
         child: ListView(
           padding: EdgeInsets.zero,
           children: [
             const DrawerHeader(
               decoration: BoxDecoration(color: Colors.teal),
-              child: Text(
-                'Menu',
-                style: TextStyle(color: Colors.white, fontSize: 24),
+              child: Column(
+                children: [
+                  Image(
+                    image: AssetImage('assets/images/ai.png'),
+                    width: 100,
+                    height: 100,
+                  ),
+                  Text(
+                    'V .E .E',
+                    style: TextStyle(
+                      color: Colors.yellow,
+                      fontSize: 24,
+                      fontFamily: 'PixelFont',
+                    ),
+                  ),
+                ],
               ),
             ),
             ListTile(
@@ -166,7 +118,7 @@ class _HomePageState extends State<HomePage> {
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
-              leading: const Icon(Icons.settings),
+              leading: const Icon(Icons.history),
               title: const Text('History'),
               onTap: () => Navigator.pop(context),
             ),
@@ -176,24 +128,22 @@ class _HomePageState extends State<HomePage> {
       body: SafeArea(
         child: Column(
           children: [
+            // --- AI Response / Listening Screen Box ---
             Container(
               width: double.infinity,
               alignment: Alignment.topCenter,
               child: Container(
                 width: 400,
                 height: 400,
-                margin: const EdgeInsets.only(top: 24, left: 24, right: 24),
+                margin: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 40, 239, 239),
+                  color: const Color(0xFF28EFEF),
                   borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: const Color.fromARGB(255, 37, 170, 185),
-                    width: 8,
-                  ),
+                  border: Border.all(color: const Color(0xFF25AAB9), width: 8),
                 ),
                 child: Center(
                   child: Text(
-                    _words,
+                    _speechToTextService.words,
                     style: const TextStyle(fontSize: 24, color: Colors.black),
                   ),
                 ),
@@ -201,103 +151,81 @@ class _HomePageState extends State<HomePage> {
             ),
 
             const SizedBox(height: 20),
+
+            // --- Input Field + Buttons Section ---
             Container(
               width: 400,
-              height: 100,
+              height: 120,
               padding: const EdgeInsets.all(8),
               margin: const EdgeInsets.symmetric(horizontal: 24),
               decoration: BoxDecoration(
-                color: const Color.fromARGB(255, 185, 229, 201),
+                color: const Color(0xFFB9E5C9),
                 borderRadius: BorderRadius.circular(20),
-                border: Border.all(
-                  color: const Color.fromARGB(255, 3, 13, 14),
-                  width: 4,
-                ),
+                border: Border.all(color: const Color(0xFF030D0E), width: 4),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
+                  Container(
+                    width: double.infinity,
+                    height: 30,
                     child: TextField(
                       controller: _controller,
+                      style: const TextStyle(
+                        color: Colors.black,
+                        fontSize: 18,
+                        overflow: TextOverflow.ellipsis,
+                      ),
                       decoration: const InputDecoration(
                         border: InputBorder.none,
+                        fillColor: Color(0xFFB9E5C9),
                         hintText: 'Say something...',
-                        contentPadding: EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 12,
-                        ),
+                        hintStyle: TextStyle(color: Colors.black),
+
                       ),
                     ),
                   ),
+                  const SizedBox(height: 10),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
+                      // --- Chat Screen Navigation Button ---
                       ElevatedButton(
-                        onPressed: () => {},
-                        style: ElevatedButton.styleFrom(
-                          elevation: 5,
-                          fixedSize: const Size(40, 30),
-                          backgroundColor: const Color.fromARGB(
-                            255,
-                            8,
-                            187,
-                            246,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.only(
-                              topRight: Radius.circular(12),
-                              bottomRight: Radius.circular(12),
-                              bottomLeft: Radius.circular(30),
-                              topLeft: Radius.circular(30),
-                            ),
-                            side: const BorderSide(
-                              color: Color.fromARGB(255, 3, 13, 14),
-                              width: 4,
-                            ),
-                          ),
-                        ),
+                        onPressed: () =>
+                            Navigator.pushNamed(context, AppRoutes.chat),
+                        style: Theme.of(context).elevatedButtonTheme.style,
                         child: const Icon(
-                          Icons.attach_file,
+                          Icons.chat_bubble,
                           size: 24,
                           color: Colors.black,
                         ),
                       ),
                       const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () async {
-                          await testGemini();
-                          _controller.clear();
-                          _voiceService.speakWithEmotion(reply, feeling);
-                        },
 
-                        style: ElevatedButton.styleFrom(
-                          elevation: 5,
-                          fixedSize: const Size(40, 30),
-                          backgroundColor: const Color.fromARGB(
-                            255,
-                            8,
-                            187,
-                            246,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.only(
-                              topRight: Radius.circular(30),
-                              bottomRight: Radius.circular(30),
-                              bottomLeft: Radius.circular(12),
-                              topLeft: Radius.circular(12),
-                            ),
-                            side: const BorderSide(
-                              color: Color.fromARGB(255, 3, 13, 14),
-                              width: 4,
-                            ),
-                          ),
-                        ),
-                        child: const Icon(
-                          Icons.send,
-                          size: 24,
-                          color: Colors.black,
-                        ),
+                      // --- Send Message to AI Button ---
+                      ElevatedButton(
+                        onPressed: _isLoading
+                            ? null
+                            : () async {
+                                await testGemini();
+                                _controller.clear();
+                                _voiceService.speakWithEmotion(reply, feeling);
+                              },
+                        style: Theme.of(context).elevatedButtonTheme.style,
+                        child: _isLoading
+                            ? const SizedBox(
+                                width: 18,
+                                height: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.black,
+                                ),
+                              )
+                            : const Icon(
+                                Icons.send,
+                                size: 24,
+                                color: Colors.black,
+                              ),
                       ),
                     ],
                   ),
@@ -307,31 +235,32 @@ class _HomePageState extends State<HomePage> {
 
             const SizedBox(height: 40),
 
+            // --- Voice Input (Microphone) Button ---
             GestureDetector(
               behavior: HitTestBehavior.opaque,
-              onTapDown: (_) async {
-                await stopListening();
+              onTapDown: (_) async =>
+                  await _speechToTextService.startListening(),
+              onTapUp: (_) async {
+                _speechToTextService.stopListening();
                 await testGemini();
+                _voiceService.speakWithEmotion(reply, feeling);
               },
-              onTapUp: (_) async => startListening(),
               onTapCancel: () async {
-                await stopListening();
-                testGemini();
+                await _speechToTextService.stopListening();
+                await testGemini();
+                _voiceService.speakWithEmotion(reply, feeling);
               },
               child: Container(
                 width: 110,
                 height: 110,
                 decoration: BoxDecoration(
-                  color: const Color.fromARGB(255, 246, 114, 90),
+                  color: const Color(0xFFF6725A),
                   shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color.fromARGB(255, 3, 13, 14),
-                    width: 6,
-                  ),
+                  border: Border.all(color: const Color(0xFF030D0E), width: 6),
                 ),
                 alignment: Alignment.center,
                 child: Icon(
-                  _speechToText.isListening ? Icons.mic : Icons.mic_none,
+                  _speechToTextService.isListening ? Icons.mic : Icons.mic_none,
                   size: 56,
                   color: Colors.black,
                 ),
@@ -339,17 +268,16 @@ class _HomePageState extends State<HomePage> {
             ),
 
             const SizedBox(height: 12),
-
             Text(
-              _speechEnabled ? 'Microphone ready' : 'Microphone not ready',
-              style: const TextStyle(color: Colors.white),
+              _speechToTextService.speechEnabled
+                  ? 'Microphone ready'
+                  : 'Microphone not ready',
+              style: theme.textTheme.bodyLarge,
             ),
-
             const SizedBox(height: 8),
-
             Text(
               'Confidence: ${(_confidence * 100).toStringAsFixed(0)}%',
-              style: const TextStyle(color: Colors.white70),
+              style: theme.textTheme.bodyMedium,
             ),
           ],
         ),
