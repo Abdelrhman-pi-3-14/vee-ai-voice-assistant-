@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "777797857823",
+    "project_id": "vee-ai",
+    "storage_bucket": "vee-ai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:777797857823:android:0cdc946af232e52f149b2a",
+        "android_client_info": {
+          "package_name": "com.example.ai_pet"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC_fBT0MESvP0E-z3OfroWx2MzpnLFJC60"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -61,15 +61,11 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context); // Access current theme
     return Scaffold(
-      backgroundColor: theme.scaffoldBackgroundColor,
       appBar: AppBar(
-        title: const Text(
-          "V. E. E.",
-          style: TextStyle(
-            color: Colors.yellow,
-            fontSize: 18,
-            fontFamily: 'PixelFont',
-          ),
+        title: Image.asset(
+          "assets/images/vee_logo.png",
+          width: 100,
+          height: 100,
         ),
         leading: Builder(
           builder: (ctx) => IconButton(
@@ -181,7 +177,6 @@ class _HomePageState extends State<HomePage> {
                         fillColor: Color(0xFFB9E5C9),
                         hintText: 'Say something...',
                         hintStyle: TextStyle(color: Colors.black),
-
                       ),
                     ),
                   ),
