@@ -11,6 +11,7 @@
 .svn/
 .swiftpm/
 migrate_working_dir/
+lib/ai_pet.env
 
 # IntelliJ related
 *.iml
