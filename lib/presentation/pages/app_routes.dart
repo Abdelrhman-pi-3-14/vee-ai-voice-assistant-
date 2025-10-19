@@ -19,7 +19,7 @@ class AppRoutes {
   static Map<String, WidgetBuilder> routes() {
     return {
       splash: (context) => const SplashScreen(),
-      home: (context) => const HomePage(),
+      home: (context) => HomePage(),
       /*   settings: (context) => const SettingsPage(),
       about: (context) => const AboutPage(),
       help: (context) => const HelpPage(),*/

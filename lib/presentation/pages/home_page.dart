@@ -1,39 +1,26 @@
-import 'dart:convert';
-
 import 'package:flutter/material.dart';
-import 'package:flutter_gemini/flutter_gemini.dart';
+import 'package:provider/provider.dart';
 
 import '../../core/constants/Constants.dart' as constants;
 import '../../core/services/speech_to_text.dart';
 import '../../core/services/text_to_speech.dart';
+import '../../providers/gemini_provider.dart';
 import 'app_routes.dart';
 
 /// HomePage: Main interactive screen for the AI assistant.
 /// Handles voice input, text chat, and AI response logic.
-class HomePage extends StatefulWidget {
-  const HomePage({super.key});
 
-  @override
-  State<HomePage> createState() => _HomePageState();
-}
+class HomePage extends StatelessWidget {
+  HomePage({super.key});
 
-class _HomePageState extends State<HomePage> {
   final VoiceService _voiceService = VoiceService();
   final SpeechToTextService _speechToTextService = SpeechToTextService();
-  final Gemini _gemini = Gemini.instance;
   final TextEditingController _controller = TextEditingController();
 
-  double _confidence = 0.0;
-  String response = "";
-  String reply = "";
-  String feeling = "";
-  String level = "";
-  bool _isLoading = false;
-
   /// Sends user input to the Gemini API and parses the JSON response.
+  /*
   Future<void> testGemini() async {
     try {
-      setState(() => _isLoading = true);
 
       final result = await _gemini.prompt(
         parts: [
@@ -56,9 +43,11 @@ class _HomePageState extends State<HomePage> {
       setState(() => _isLoading = false);
     }
   }
+*/
 
   @override
   Widget build(BuildContext context) {
+    final geminiProvider = Provider.of<GeminiProvider>(context, listen: true);
     final theme = Theme.of(context); // Access current theme
     return Scaffold(
       appBar: AppBar(
@@ -199,15 +188,22 @@ class _HomePageState extends State<HomePage> {
 
                       // --- Send Message to AI Button ---
                       ElevatedButton(
-                        onPressed: _isLoading
+                        onPressed: geminiProvider.isLoading
                             ? null
                             : () async {
-                                await testGemini();
+                                await geminiProvider.getGeminiResponse(
+                                  constants.prompt,
+                                  _speechToTextService.words,
+                                  _controller.text,
+                                );
                                 _controller.clear();
-                                _voiceService.speakWithEmotion(reply, feeling);
+                                _voiceService.speakWithEmotion(
+                                  geminiProvider.reply,
+                                  geminiProvider.feeling,
+                                );
                               },
                         style: Theme.of(context).elevatedButtonTheme.style,
-                        child: _isLoading
+                        child: geminiProvider.isLoading
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
@@ -237,13 +233,27 @@ class _HomePageState extends State<HomePage> {
                   await _speechToTextService.startListening(),
               onTapUp: (_) async {
                 _speechToTextService.stopListening();
-                await testGemini();
-                _voiceService.speakWithEmotion(reply, feeling);
+                await geminiProvider.getGeminiResponse(
+                  constants.prompt,
+                  _speechToTextService.words,
+                  _controller.text,
+                );
+                _voiceService.speakWithEmotion(
+                  geminiProvider.reply,
+                  geminiProvider.feeling,
+                );
               },
               onTapCancel: () async {
                 await _speechToTextService.stopListening();
-                await testGemini();
-                _voiceService.speakWithEmotion(reply, feeling);
+                await geminiProvider.getGeminiResponse(
+                  constants.prompt,
+                  _speechToTextService.words,
+                  _controller.text,
+                );
+                _voiceService.speakWithEmotion(
+                  geminiProvider.reply,
+                  geminiProvider.feeling,
+                );
               },
               child: Container(
                 width: 110,
@@ -271,7 +281,7 @@ class _HomePageState extends State<HomePage> {
             ),
             const SizedBox(height: 8),
             Text(
-              'Confidence: ${(_confidence * 100).toStringAsFixed(0)}%',
+              'Confidence: ${(_speechToTextService.confidence * 100).toStringAsFixed(0)}%',
               style: theme.textTheme.bodyMedium,
             ),
           ],
