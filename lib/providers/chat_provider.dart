@@ -3,14 +3,18 @@ import 'package:flutter/cupertino.dart';
 import '../data/datasources/models/messege.dart';
 
 class ChatProvider extends ChangeNotifier {
-
   final List<MessageModel> _messages = [];
+
   List<MessageModel> get messages => _messages;
 
-  void addMessage(MessageModel message) {
-    _messages.add(message);
+  void addMessageText(String text, bool isUser) {
+    _messages.add(
+      MessageModel(text: text, isUser: isUser, dateTime: DateTime.now()),
+    );
     notifyListeners();
   }
+
+
 
   void clearMessages() {
     _messages.clear();
@@ -27,4 +31,7 @@ class ChatProvider extends ChangeNotifier {
     notifyListeners();
   }
 
+  List<MessageModel> getMessages() {
+    return _messages;
+  }
 }
