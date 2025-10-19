@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:flutter_gemini/flutter_gemini.dart';
+import 'package:provider/provider.dart';
 import 'core/themes/themes.dart';
 import 'firebase_options.dart';
 
@@ -18,7 +19,6 @@ Future<void> main() async {
     exit(0);
   }
   Gemini.init(apiKey: apiKey);
-
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
