@@ -68,7 +68,7 @@ flutter:
   uses-material-design: true
 
   assets:
-    - .env
+    - vee_ai.env
     - assets/images/
 
 

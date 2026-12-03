@@ -1,7 +1,8 @@
+import 'package:ai_pet/presentation/pages/sign_in_page.dart';
 import 'package:ai_pet/presentation/pages/splash_screen.dart';
 import 'package:flutter/cupertino.dart';
 
-import 'auth_page.dart';
+import 'log_in.dart';
 import 'chat_page.dart';
 import 'home_page.dart';
 
@@ -13,16 +14,18 @@ class AppRoutes {
   static const String help = '/help';
   static const String chat = '/chat';
   static const String auth = '/auth';
+  static const String signin = '/signin';
 
   static Map<String, WidgetBuilder> routes() {
     return {
       splash: (context) => const SplashScreen(),
-      home: (context) => const HomePage(),
+      home: (context) => HomePage(),
       /*   settings: (context) => const SettingsPage(),
       about: (context) => const AboutPage(),
       help: (context) => const HelpPage(),*/
       chat: (context) => const ChatPage(),
       auth: (context) => const AuthPage(),
+      signin: (context) => const SignInPage(),
     };
   }
 }
